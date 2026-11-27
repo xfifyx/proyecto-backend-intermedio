@@ -1,0 +1,10 @@
+CATÁLOGO DE LA DISTRIBUIDORA
+Requisitos del proyecto principal: MySQL 8.0.16 o superior, Node.js 22.13 o superior con npm, acceso a internet y una clave de TimeZoneDB.
+
+1. En MySQL Workbench abre y ejecuta sql/01_estructura.sql y luego sql/02_datos.sql con una conexión local. Carga los datos una sola vez sobre tablas nuevas. Los nombres de las bases son Libros y Registro.
+2. En la terminal de VS Code, desde la carpeta que contiene package.json, ejecuta npm install.
+3. En Windows, ejecuta copy .env.example .env en CMD (en PowerShell: Copy-Item .env.example .env).
+4. Edita .env. Coloca el usuario y la contraseña de tu MySQL. Solicita tu clave en https://timezonedb.com/register y escríbela en TIMEZONEDB_KEY. La cuenta local de la aplicación requiere SELECT en Libros.* e INSERT en Registro.horas.
+5. Ejecuta npm start y abre http://127.0.0.1:3000 . Prueba Libros, Autores y Buscar con 7. Para el último avance, permite el acceso a la ubicación después de pulsar Registrar hora. Tus coordenadas se envían a TimeZoneDB y la hora devuelta se guarda en MySQL.
+6. Para documentar la ejecución usa sql/03_verificar.sql en Workbench después de registrar la hora. Si falla la consulta externa, revisa la clave y el acceso a HTTPS. El servidor no guarda la fila si la API falla.
+Demostración sin instalación de paquetes: desde esta carpeta ejecuta node demo.js y abre la misma dirección. Detén el otro servidor primero con Ctrl+C. Esta modalidad usa SQLite en memoria y una hora fija de ejemplo para Monterrey. Los cambios desaparecen al cerrar.

@@ -1,0 +1,53 @@
+<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Catálogo de la distribuidora</title>
+<style>*{box-sizing:border-box}body{margin:28px auto;padding:0 24px;max-width:1120px;color:#173333;font:17px system-ui}h1{font: bold 40px Georgia;margin:8px 0}p{margin:6px 0 20px}button,input{padding:9px 12px;font:inherit;border:1px solid #75908a;border-radius:5px}button{background:#175b50;color:white;cursor:pointer}section{margin:18px 0}label{margin-left:10px}input{width:78px}th,td{padding:8px;text-align:left;border-bottom:1px solid #ccd8d4}table{border-collapse:collapse;width:100%;font-size:15px}th{background:#e7f0ec}#salida{overflow:auto}pre{padding:18px;background:#edf4f1;line-height:1.6}#modo{color:#76501a}</style>
+<h1>Catálogo de la distribuidora</h1><p id="modo"></p>
+<section><button id="libros">Libros</button> <button id="autores">Autores</button> <label for="numero">ID de libro</label> <input id="numero" value="7" type="number" min="1"> <button id="buscar">Buscar</button></section>
+<section><button id="hora">Registrar hora de mi ubicación</button></section><strong id="estado" role="status"></strong><div id="salida"></div>
+<script type="module">
+const el=id=>document.getElementById(id);
+async function pedir(ruta, opciones) {
+  const res=await fetch(ruta,opciones), datos=await res.json();
+  if (!res.ok) throw new Error(datos.error);
+  return datos;
+}
+function mostrar(filas) {
+  const tabla=document.createElement('table');
+  const campos=Object.keys(filas[0] || {});
+  const fila=tabla.insertRow();
+  for(const campo of campos) {
+    const th=document.createElement('th'); th.textContent=campo; fila.append(th);
+  }
+  for(const registro of filas) {
+    const fila=tabla.insertRow();
+    for(const campo of campos) fila.insertCell().textContent=registro[campo];
+  }
+  el('salida').append(tabla);
+}
+async function ejecutar(accion) {
+  el('salida').replaceChildren(); el('estado').textContent='Consultando…';
+  try { await accion(); } catch(e) { el('estado').textContent=e.message; }
+}
+async function lista(tipo) {
+  const datos=await pedir('/api/'+tipo);
+  el('estado').textContent=datos.length+' '+tipo; mostrar(datos);
+}
+const {demostracion}=await pedir('/api/modo');
+el('modo').textContent=demostracion?'Prueba local · SQLite en memoria · hora de ejemplo':'Servidor local · MySQL';
+el('libros').onclick=()=>ejecutar(()=>lista('libros'));
+el('autores').onclick=()=>ejecutar(()=>lista('autores'));
+el('buscar').onclick=()=>ejecutar(async()=>{
+  const dato=await pedir('/api/libros/'+el('numero').value);
+  el('estado').textContent='Libro encontrado'; mostrar([dato]);
+});
+if(demostracion) el('hora').textContent='Probar registro con coordenadas de Monterrey';
+el('hora').onclick=()=>ejecutar(async()=>{
+  const coords=demostracion?{latitude:25.6866,longitude:-100.3161}:
+    (await new Promise((ok,fallo)=>navigator.geolocation.getCurrentPosition(ok,fallo,{timeout:15000}))).coords;
+  const punto={latitud:coords.latitude,longitud:coords.longitude};
+  const dato=await pedir('/api/horas',{method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify(punto)});
+  el('estado').textContent='Registro guardado';
+  const pre=document.createElement('pre'); pre.textContent=JSON.stringify(dato,null,2); el('salida').append(pre);
+});
+await ejecutar(()=>lista('libros'));
+</script></html>
